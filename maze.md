@@ -1,66 +1,74 @@
 # Doommaze — Maze and World Design
 
+## Confirmed Design Decisions
+- **Layout:** A mix of corridors and large rooms.
+- **Atmosphere:** Dark, industrial, and mysterious.
+- **Map count:** Several different maps.
+- **Destructible environment:** No. Keep the environment intact during matches.
+
 ## Purpose
-Define how Doommaze maps are built, explored, tested, and expanded. This document describes the intended design; it does not mean every feature is implemented yet.
+Define how Doommaze maps are built, explored, tested, and expanded.
 
 ## Current Prototype
-- The project currently contains one fixed, grid-based maze in `index.html`.
+- One fixed, grid-based maze is currently in `index.html`.
 - The map is rendered as a first-person 3D environment with Three.js.
 - The current layout contains corridors, turns, wall sections, and connected open spaces.
 - The player can move with WASD, look with the mouse, and run with Shift.
 - Wall collision is handled against the grid.
+- The prototype is not yet a collection of finished maps.
 
-## Design Direction
-The confirmed project direction is modern 3D browser gameplay inspired by classic maze shooters. The exact art theme and final map layout are still **to be decided**.
+## World Style
+The world should feel dark, industrial, and mysterious. Possible visual elements include:
+- Heavy metal wall panels and industrial structures.
+- Concrete or metal floors.
+- Pipes, vents, cables, machinery, and large structural supports.
+- Controlled pools of light, warning lights, and shadowed corners.
+- Distinctive room shapes and landmarks to make navigation easier.
 
-Suggested starting direction:
-- Mix corridors with larger rooms so exploration and navigation both matter.
-- Use readable landmarks, lighting, and distinct room shapes to help players recognize locations.
-- Keep routes understandable and avoid dead ends that feel unfair in competitive matches.
-- Use original textures, geometry, names, and visual identity.
+These are art-direction suggestions; individual map details can be chosen during level design. Use original assets and visual identity.
 
 ## Map Structure
-Maps should be represented as a grid or another clearly documented layout format.
-- A solid cell represents a wall.
-- An open cell represents walkable floor.
-- Spawn locations must be separated enough to avoid immediate player overlap.
-- Important areas should have more than one route where practical.
-- Doors, lifts, secret routes, and interactive objects are future options, not current features.
+Each map should combine:
+- **Corridors:** provide routes, connections, and moments of navigation.
+- **Large rooms:** create recognizable spaces and areas where players can maneuver.
+- **Landmarks:** help players understand where they are.
+- **Alternative routes:** where practical, avoid making every encounter depend on one narrow passage.
 
-## Environment and Atmosphere
-Pending user choice:
-- Dark industrial / mysterious
-- Futuristic sci-fi facility
-- Fantasy-inspired environment
-- A combination of styles
+Maps should be represented using a documented grid or another clear layout format.
+- Solid cells represent walls.
+- Open cells represent walkable floor.
+- Spawn locations should be separated enough to avoid immediate overlap.
+- Collision should match visible geometry.
 
-The final visual theme should be consistent within each map and readable during fast movement.
+## Multiple Maps
+Doommaze should eventually include several distinct maps rather than only one large map. Each should have its own layout while following the same industrial atmosphere.
 
-## Map Count and Generation
-Pending user choice:
-- One carefully designed map
-- Several hand-designed maps
-- Procedurally generated layouts
+Recommended order:
+1. Finish and test the current prototype map.
+2. Create a second map with a noticeably different route structure.
+3. Add further maps after the map-selection and loading systems are ready.
 
-Recommended development order: finish and test the current hand-designed map first, then add more maps or generation only after the basic movement and collision are reliable.
+## Intact Environment
+Map geometry and important environmental structures should remain intact during matches. Destructible walls and destructible environment objects are **not planned**. This keeps navigation and map balance consistent.
 
-## Destructible Environment
-Pending user choice. If destruction is added, begin with non-essential decorative objects. Destruction must not trap players, break navigation, or make the map unfair.
+## Lighting and Navigation
+- Use atmospheric lighting without making routes impossible to see.
+- Give important rooms recognizable visual identities.
+- Keep the contrast between walls, floors, doors, and interactive objects clear.
+- Avoid visual effects that obscure players or important paths.
 
-## Gameplay and Accessibility
-- Provide clear visual contrast between walls, floors, doors, and interactive areas.
-- Keep lighting atmospheric without making navigation impossible.
-- Ensure spawn points and routes are tested from every player's perspective.
-- Test keyboard/mouse controls and consider touch controls only if mobile support becomes a goal.
+## Multiplayer Map Requirements
+- Test every spawn location for fairness.
+- Avoid spawn points that look directly into an unavoidable narrow route.
+- Ensure all intended routes are accessible to every player.
+- Keep the map geometry consistent for all players in a match.
 
 ## Acceptance Checklist
-- [ ] Player can navigate every intended route.
+- [ ] The first map has a mix of corridors and large rooms.
+- [ ] The industrial atmosphere is consistent and readable.
 - [ ] No unintended gaps or places where the player gets stuck.
 - [ ] Collision matches visible geometry.
-- [ ] Spawn points are safe and reasonably balanced.
-- [ ] Major rooms and routes are visually recognizable.
-- [ ] The map runs smoothly in supported browsers.
-- [ ] Multiplayer movement can be tested on the same map once networking exists.
-
-## Open Decisions
-The map layout preference, visual atmosphere, number of maps, and destructible-environment preference need the user's confirmation.
+- [ ] Environment geometry remains intact during matches.
+- [ ] Several distinct maps are created and selectable.
+- [ ] Spawn points and routes are tested for all supported modes.
+- [ ] Maps run smoothly in supported browsers.
