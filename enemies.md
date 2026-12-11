@@ -4,10 +4,12 @@
 Record optional non-player characters and simple game-AI ideas for future modes.
 
 ## Current Status
-Enemies are **not part of the current prototype**. The first priority is to finish the maze, player controls, and multiplayer foundation.
+Enemies are **not part of the current prototype**. The first priority is to finish the maze, player controls, and multiplayer foundation. The user has not yet requested enemies as a core feature.
+
+## Design Context
+If enemies are added later, their visual design should fit Doommaze's dark industrial and mysterious atmosphere. Any equipment or effects used by AI characters should follow the game's fictional sci-fi art direction.
 
 ## Design Goals
-If enemies are added later:
 - Give each type a recognizable role and visual silhouette.
 - Make behavior understandable and predictable.
 - Use simple navigation that respects the map's walls and corridors.
