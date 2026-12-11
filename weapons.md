@@ -1,29 +1,33 @@
-# Doommaze — Arcade Equipment and Gameplay Items
+# Doommaze — Futuristic Sci-Fi Equipment
+
+## Confirmed Design Decision
+Doommaze will use **futuristic sci-fi equipment** rather than realistic military-style equipment.
 
 ## Purpose
 Describe the fictional equipment and gameplay-item system for Doommaze. All equipment is designed as stylized game content, not as real-world weapon guidance.
 
 ## Design Principles
+- Use a futuristic science-fiction visual style.
 - Keep the game arcade-like, readable, and easy to understand.
-- Use original names, shapes, sounds, and visual effects.
+- Use original names, shapes, sounds, animations, and visual effects.
+- Balance equipment so player skill, movement, and map knowledge remain important.
+- Make effects clear without obscuring the play area.
 - Avoid realistic technical specifications or real-world weapon instructions.
-- Balance equipment so that player skill, movement, and map knowledge remain important.
-- Make visual effects clear without obscuring the play area.
 
-## Equipment Categories
-Possible fictional categories (final selection is pending):
-- **Starter item:** a simple, reliable option available to every player.
-- **Rapid-energy item:** a quick-use fictional energy effect with modest impact.
-- **Charged-energy item:** a slower, more deliberate energy effect.
-- **Area-control item:** a temporary visual or gameplay zone that encourages players to reposition.
-- **Utility item:** a non-damaging tool such as a short boost, temporary shield, or scanner.
+## Possible Equipment Roles
+Final names and selection are still to be decided. Possible fictional roles include:
+- **Starter energy tool:** a simple, reliable starting option.
+- **Rapid energy emitter:** a quick-use fictional energy effect.
+- **Charged energy device:** a slower, more deliberate effect.
+- **Area-control device:** creates a temporary visual or gameplay zone that encourages repositioning.
+- **Utility device:** a non-damaging tool such as a short movement boost, temporary shield, or scanner.
 
-These are concepts only; none should be treated as implemented until added to the game code.
+These are design concepts only; they are not implemented yet.
 
 ## Shared Item Data
 Each item should have clearly defined game data:
 - Unique ID and display name
-- Category
+- Category and gameplay role
 - Visual model or icon
 - Animation and sound identifiers
 - Cooldown or pickup rule, if applicable
@@ -40,23 +44,23 @@ Possible pickup rules:
 
 ## Balance
 - Avoid one item becoming the only sensible choice.
-- Make powerful effects easy to recognize and avoid.
+- Make strong effects easy to recognize and respond to.
 - Test item placement from all spawn points.
 - Review balance using playtests rather than assumptions.
+- Keep both Free-for-All and team matches fair.
 
 ## Visual and Audio Direction
-Use original, lightweight effects that fit the chosen world theme. Effects should be readable, brief, and performance-friendly.
+Use original, lightweight sci-fi models, sounds, and effects. Effects should be readable, brief, and performance-friendly, and should fit the dark industrial world.
 
 ## Open Decisions
-- Realistic, futuristic, or mixed fictional visual style: **not yet chosen**.
 - Final item list and names: **not yet chosen**.
-- Whether pickups are fixed or randomized: **not yet chosen**.
+- Pickup placement: **not yet chosen**.
 - Exact gameplay values should be decided during implementation and playtesting.
 
 ## Acceptance Checklist
 - [ ] Every item has a clear purpose.
-- [ ] Items are visually distinct.
+- [ ] Items look futuristic and are visually distinct.
 - [ ] Pickups and cooldowns behave consistently.
 - [ ] The HUD communicates item status.
 - [ ] No item makes matches unfair or confusing.
-- [ ] All item effects work in multiplayer after server validation is added.
+- [ ] All item effects work consistently in multiplayer after server validation is added.
