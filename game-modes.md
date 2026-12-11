@@ -1,17 +1,16 @@
 # Doommaze — Game Modes and Match Rules
 
-## Purpose
-Define possible match formats, objectives, scoring, and victory conditions.
+## Confirmed Design Decision
+Doommaze should include **both Free-for-All and team matches**.
 
 ## Multiplayer Target
 The project goal is to support 2–8 players in browser-based matches.
 
-## Candidate Modes
-The final mode selection is **pending user confirmation**.
+## Confirmed Modes
 
 ### Free-for-All
 - Every player competes individually.
-- Players earn points according to the chosen match objective.
+- Each player has an individual score.
 - The match ends when the timer expires or another configured condition is met.
 - The highest score wins.
 
@@ -21,15 +20,14 @@ The final mode selection is **pending user confirmation**.
 - Team sizes should be balanced when possible.
 - The match ends when the timer or objective condition is reached.
 
-### Both
-If both formats are selected, the lobby should let the host choose the mode before starting.
+The lobby should let the host choose the mode before starting the match.
 
 ## Possible Future Modes
 - **Time Trial:** explore a map and complete a route as quickly as possible.
 - **Objective Control:** teams compete to hold designated areas.
 - **Cooperative Exploration:** players work together to complete map objectives.
 
-These are future ideas only.
+These are future ideas only and are not part of the confirmed first-release scope.
 
 ## Match Flow
 1. Open the game.
@@ -61,7 +59,7 @@ Settings should have sensible defaults and be validated by the server.
 
 ## Acceptance Checklist
 - [ ] Lobby displays players and room status.
-- [ ] Host can select an available mode.
+- [ ] Host can select Free-for-All or team mode.
 - [ ] Match starts and ends reliably.
 - [ ] Score and timer remain synchronized.
 - [ ] Results are shown consistently to all players.
