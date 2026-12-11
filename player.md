@@ -41,7 +41,7 @@ When gameplay systems are added, a player state may include:
 - Position and rotation
 - Current movement state
 - Health or match status, if used by the selected mode
-- Selected equipment or utility item
+- Selected futuristic equipment or utility item
 - Score and team, if applicable
 - Alive / waiting / respawning state
 
