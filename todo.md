@@ -10,22 +10,24 @@ This checklist tracks implementation work. Update it when a task is actually com
 - [ ] Check browser console for errors.
 - [ ] Test performance on the target devices.
 
-## Phase 2 — Finish the Design Decisions
-- [ ] Choose the maze layout direction.
-- [ ] Choose the visual atmosphere.
-- [ ] Decide whether the game will have one map, several maps, or generated maps.
-- [ ] Decide whether any environment objects can be destructible.
-- [ ] Choose the fictional equipment style and item list.
-- [ ] Decide whether enemies are included.
-- [ ] Choose Free-for-All, teams, or both.
-- [ ] Confirm which optional game modes belong in the first release.
+## Phase 2 — Confirmed Design Decisions
+- [x] Choose a mix of corridors and large rooms.
+- [x] Choose a dark, industrial, mysterious atmosphere.
+- [x] Choose several different maps.
+- [x] Decide to keep the environment intact (non-destructible).
+- [x] Choose futuristic sci-fi equipment.
+- [x] Choose both Free-for-All and team matches.
+- [ ] Decide whether enemies belong in the game.
+- [ ] Choose the final equipment list and names.
+- [ ] Decide exact rules for team matches and scoring.
 
 ## Phase 3 — Improve the Browser Game
 - [ ] Rename prototype title and HUD to Doommaze.
-- [ ] Improve map materials, lighting, and visual landmarks.
+- [ ] Develop the dark industrial art direction.
+- [ ] Refine the first map with corridors and large rooms.
+- [ ] Create additional distinct maps.
 - [ ] Improve collision and movement feel.
 - [ ] Add start, pause, and settings screens.
-- [ ] Add map selection if multiple maps are approved.
 - [ ] Add a basic HUD and match state.
 
 ## Phase 4 — Multiplayer
@@ -35,12 +37,13 @@ This checklist tracks implementation work. Update it when a task is actually com
 - [ ] Add player names and lobby display.
 - [ ] Synchronize player movement.
 - [ ] Add disconnect and reconnect handling.
+- [ ] Implement Free-for-All and team rules.
 - [ ] Test with two players, then scale toward eight.
 
 ## Phase 5 — Gameplay and Polish
-- [ ] Implement the approved game mode(s).
+- [ ] Implement the approved game modes.
 - [ ] Add scoring and match results.
-- [ ] Add approved fictional equipment and pickups.
+- [ ] Design and implement futuristic sci-fi equipment.
 - [ ] Add optional enemies only if confirmed.
 - [ ] Test fairness and performance.
 - [ ] Fix bugs and document known limitations.
