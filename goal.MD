@@ -1,10 +1,18 @@
 # Doommaze — Project Goals
 
 ## Vision
+Build **Doommaze**, a browser-based, multiplayer first-person maze shooter inspired by the fast-paced exploration and arena action of classic maze shooters, with modern 3D visuals.
 
-Build **Doommaze**, a browser-based, multiplayer first-person maze shooter inspired by the fast-paced feel and maze exploration of classic *DOOM*, with modern 3D visuals.
+The game should be easy to open through a shareable web link, without requiring players to install a desktop application.
 
-The game should be easy to open through a web link, without requiring players to install a desktop application.
+## Confirmed Design Decisions
+- **Map layout:** A mix of corridors and large rooms.
+- **Atmosphere:** Dark, industrial, and mysterious.
+- **Maps:** Several different hand-designed maps.
+- **Destructible environment:** No. Keep the environment intact.
+- **Equipment style:** Futuristic sci-fi equipment and visual effects.
+- **Multiplayer modes:** Both Free-for-All and team matches.
+- **Extra ideas:** None supplied so far.
 
 ## Main Goals
 
@@ -13,22 +21,24 @@ The game should be easy to open through a web link, without requiring players to
    - Provide a shareable link so players can access the game easily.
    - Keep the controls simple and responsive.
 
-2. **Modern 3D maze**
-   - Create an atmospheric first-person 3D environment.
-   - Include connected corridors, rooms, turns, and larger central areas.
-   - Add lighting, shadows, textures, and visual details to make the maze easier and more interesting to explore.
-   - Build additional maps after the first maze prototype.
+2. **Modern 3D world**
+   - Create atmospheric first-person 3D environments.
+   - Build several distinct maps.
+   - Use connected corridors, larger rooms, turns, and recognizable landmarks.
+   - Use a dark industrial and mysterious visual direction.
+   - Keep map geometry intact during matches; destructible environments are not planned.
 
 3. **Multiplayer**
    - Support **2–8 players** in a shared game session.
+   - Offer both Free-for-All and team matches.
    - Show other players moving through the same map.
-   - Keep player movement and game-state updates synchronized.
+   - Keep player movement and match-state updates synchronized.
    - Add a way to create or join a match.
 
-4. **Classic arena-shooter feel**
-   - Focus on quick movement, exploration, and competitive matches.
-   - Add game mechanics and visual effects that fit an arcade-style experience.
-   - Keep the presentation original rather than copying DOOM's protected assets, maps, sounds, or branding.
+4. **Futuristic arcade equipment**
+   - Use original fictional sci-fi equipment and effects.
+   - Keep gameplay readable, balanced, and responsive.
+   - Create original names, models, sounds, and effects.
 
 5. **Reliable publishing**
    - Store the project source code in the public GitHub repository.
@@ -44,21 +54,23 @@ The game should be easy to open through a web link, without requiring players to
 - [ ] Enable GitHub Pages and confirm the public game link works.
 - [ ] Test movement, collision, and performance in the browser.
 
-### Phase 2 — Improve the 3D World
-- [ ] Improve wall, floor, and ceiling materials.
-- [ ] Add more lighting and environmental details.
-- [ ] Expand the maze and create additional map layouts.
+### Phase 2 — Build the World
+- [ ] Develop a dark industrial visual style.
+- [ ] Refine the first map with a mix of corridors and large rooms.
+- [ ] Create additional distinct maps.
+- [ ] Keep map geometry non-destructible.
 - [ ] Add a start screen, pause screen, and basic settings.
 
 ### Phase 3 — Multiplayer Foundation
 - [ ] Choose and set up a real-time multiplayer server.
 - [ ] Create player sessions and room joining.
 - [ ] Synchronize player positions and rotations.
+- [ ] Implement both Free-for-All and team match rules.
 - [ ] Test a match with multiple players, working toward the 2–8 player target.
 
 ### Phase 4 — Gameplay
-- [ ] Add health and match rules.
-- [ ] Add original, age-appropriate arcade-style gameplay mechanics.
+- [ ] Add health and match rules as appropriate to the selected modes.
+- [ ] Add original futuristic sci-fi equipment and visual effects.
 - [ ] Add a scoreboard and match results.
 - [ ] Add respawning and match restart functionality.
 
@@ -69,15 +81,12 @@ The game should be easy to open through a web link, without requiring players to
 - [ ] Publish a stable version and share the game link.
 
 ## Current Project Status
-
 **Current milestone:** Phase 1 — Maze Prototype.
 
-The first-person maze prototype has been uploaded as `index.html` in this repository. The next immediate task is to enable GitHub Pages, verify that the game opens from its public URL, and test the maze in a browser.
+The first-person maze prototype is in `index.html`. The next immediate task is to enable GitHub Pages, verify that the game opens from its public URL, and test the maze in a browser.
 
 ## Definition of Success
-
-Doommaze will meet its main goal when players can open a shared browser link, join the same match with 2–8 players, explore the same modern 3D maze together, and play a stable multiplayer arcade-style game.
+Doommaze will meet its main goal when players can open a shared browser link, join the same match with 2–8 players, choose Free-for-All or teams, explore one of several dark industrial 3D maps together, and enjoy balanced futuristic arcade gameplay.
 
 ---
-
-*This document is the project's living goal and roadmap. Update the checkboxes as features are completed.*
+*This document is the project's living goal and roadmap. Update the checkboxes as features are completed and tested.*
