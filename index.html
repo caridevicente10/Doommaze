@@ -154,7 +154,7 @@ function findExitCell(){
   let farthest={x:1.5,z:1.5,d:0};
   for(let i=0;i<queue.length;i++){
     const [x,z,d]=queue[i];
-    if(d>farthest.d)farthest={x:x+.5,z:z+.5,d};
+    if(d>farthest.d&&d<=60)farthest={x:x+.5,z:z+.5,d};
     for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
       const nx=x+dx,nz=z+dz,key=nx+","+nz;
       if(MAP[nz]&&MAP[nz][nx]==="."&&!seen.has(key)){seen.add(key);queue.push([nx,nz,d+1]);}
