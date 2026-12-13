@@ -44,6 +44,11 @@ button{font:inherit}
 #touch-run{position:absolute;right:max(22px,env(safe-area-inset-right));bottom:max(38px,env(safe-area-inset-bottom));width:76px;height:76px;border-radius:50%;border:2px solid #e3a45eaa;background:#6c4829bb;color:#fff;font-size:11px;font-weight:900;letter-spacing:1px;pointer-events:auto;touch-action:none}
 #touch-pause{position:absolute;right:max(18px,env(safe-area-inset-right));top:max(70px,env(safe-area-inset-top));width:42px;height:42px;border-radius:50%;border:1px solid #b9d4e477;background:#152432cc;color:white;font-size:17px;pointer-events:auto}
 #touch-look-hint{position:absolute;right:18px;bottom:128px;color:#d4e5ef99;font-size:10px;letter-spacing:1px;text-shadow:0 1px 4px #000;pointer-events:none}
+#touch-shoot{position:absolute;right:max(112px,calc(env(safe-area-inset-right) + 112px));bottom:max(42px,env(safe-area-inset-bottom));width:68px;height:68px;border-radius:50%;border:2px solid #8eeaff;background:#16445acc;color:#e8fbff;font-size:10px;font-weight:900;letter-spacing:1px;pointer-events:auto;touch-action:none}
+#touch-shoot:active{background:#2b7892}
+#hit-flash{position:fixed;inset:0;z-index:3;pointer-events:none;border:0 solid #9eeaff;opacity:0}
+#hit-flash.active{animation:hitflash .16s ease-out}
+@keyframes hitflash{0%{opacity:.85;border-width:10px}100%{opacity:0;border-width:0}}
 @media(pointer:coarse),(max-width:800px){
   #touch-controls.active{display:block}
   #bottom-hint{display:none}
@@ -64,26 +69,26 @@ body{touch-action:none;overscroll-behavior:none}
 <body>
 <div id="hud" aria-hidden="true">
   <div id="brand">DOOMMAZE <span style="color:#e3a45e">/</span> SECTOR 01</div>
-  <div id="status">SOLO PROTOTYPE · MAP 01</div>
-  <div id="crosshair"></div>
-  <div id="bottom-hint">WASD MOVE <span style="color:#e3a45e">·</span> MOUSE LOOK <span style="color:#e3a45e">·</span> SHIFT RUN</div>
+  <div id="status">MONSTERS: <span id="monster-count">6</span> · ENERGY BLASTER</div>
+  <div id="crosshair"></div><div id="hit-flash"></div>
+  <div id="bottom-hint">WASD MOVE <span style="color:#e3a45e">·</span> MOUSE LOOK <span style="color:#e3a45e">·</span> CLICK / SPACE SHOOT <span style="color:#e3a45e">·</span> SHIFT RUN</div>
   <div id="pause-key">ESC — PAUSE</div>
 </div>
 <div id="overlay">
   <main id="panel">
     <div id="eyebrow">INDUSTRIAL MAZE EXPERIMENT / 001</div>
     <h1>DOOM<span>MAZE</span></h1>
-    <p id="subtitle">A first-person exploration prototype. Navigate the dark industrial corridors, find the open chambers, and learn the layout.</p>
+    <p id="subtitle">Explore a brighter industrial maze, avoid roaming creatures, and use your energy blaster to clear a path.</p>
     <div id="rule"></div>
     <div class="controls">
       <div class="control"><span class="key">W A S D</span> Move</div>
       <div class="control"><span class="key">MOUSE</span> Look around</div>
       <div class="control"><span class="key">SHIFT</span> Run</div>
-      <div class="control"><span class="key">ESC</span> Pause / release</div>
+      <div class="control"><span class="key">CLICK / SPACE</span> Shoot</div>
     </div>
     <button id="start" type="button">ENTER THE MAZE</button>
     <div id="settings"><label for="sensitivity">LOOK SENSITIVITY</label><input id="sensitivity" type="range" min="0.001" max="0.004" step="0.0002" value="0.0022"></div>
-    <p id="hint">Best played on a desktop browser with a mouse and keyboard.<br>Multiplayer and additional maps are planned, not included in this prototype.</p>
+    <p id="hint">Desktop: click or press SPACE to fire. Mobile: use the SHOOT button.<br>Monsters roam the maze and take a few energy hits to disappear.</p>
   </main>
 </div>
 <div id="footer">DOOMMAZE // PROTOTYPE BUILD</div>
@@ -94,6 +99,7 @@ body{touch-action:none;overscroll-behavior:none}
   <button id="touch-run" type="button">RUN</button>
   <button id="touch-pause" type="button" aria-label="Pause game">Ⅱ</button>
   <div id="touch-look-hint">DRAG TO LOOK</div>
+  <button id="touch-shoot" type="button">SHOOT</button>
 </div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
@@ -121,8 +127,8 @@ const MAP = [
 ];
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x080c12);
-scene.fog = new THREE.Fog(0x080c12, 8, 32);
+scene.background = new THREE.Color(0x18232d);
+scene.fog = new THREE.Fog(0x18232d, 16, 52);
 const camera = new THREE.PerspectiveCamera(74, innerWidth/innerHeight, 0.1, 100);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:"high-performance"});
 renderer.domElement.className = "game";
@@ -131,21 +137,22 @@ renderer.setSize(innerWidth,innerHeight);
 renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 1.42;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.HemisphereLight(0x9aafc4,0x17110d,1.25));
-const ambient = new THREE.PointLight(0xffd4a0,24,22,2);
+scene.add(new THREE.HemisphereLight(0xc6e5ff,0x34302a,2.25));
+scene.add(new THREE.AmbientLight(0xffffff,0.8));
+const ambient = new THREE.PointLight(0xffd4a0,42,30,1.6);
 ambient.position.set(10,3.2,9); scene.add(ambient);
-const cold = new THREE.PointLight(0x4b91c8,18,18,2);
+const cold = new THREE.PointLight(0x78c5ff,32,26,1.6);
 cold.position.set(3,2.8,15); scene.add(cold);
 
-const wallMat = new THREE.MeshStandardMaterial({color:0x46515b,roughness:.88,metalness:.28});
+const wallMat = new THREE.MeshStandardMaterial({color:0x687783,roughness:.88,metalness:.28});
 const darkWallMat = new THREE.MeshStandardMaterial({color:0x293541,roughness:.82,metalness:.42});
-const floorMat = new THREE.MeshStandardMaterial({color:0x242b32,roughness:.96,metalness:.16});
-const ceilingMat = new THREE.MeshStandardMaterial({color:0x111a23,roughness:1});
+const floorMat = new THREE.MeshStandardMaterial({color:0x3a4650,roughness:.96,metalness:.16});
+const ceilingMat = new THREE.MeshStandardMaterial({color:0x26333d,roughness:1});
 const trimMat = new THREE.MeshStandardMaterial({color:0x17222c,roughness:.7,metalness:.55});
 const wallGeo = new THREE.BoxGeometry(1,3,1);
 const floorGeo = new THREE.BoxGeometry(1,.14,1);
@@ -180,7 +187,7 @@ for(let z=0;z<MAP.length;z++){
 
 // Ceiling fixtures and pools of light act as navigation landmarks.
 for(const [x,z,color] of [[3,3,0xffbd78],[10,5,0x8fc8f0],[16,9,0xffbd78],[10,15,0x8fc8f0],[5,17,0xffbd78]]){
-  const lamp=new THREE.PointLight(color,11,7,2);
+  const lamp=new THREE.PointLight(color,24,11,1.6);
   lamp.position.set(x+.5,2.62,z+.5); scene.add(lamp);
   const fixture=new THREE.Mesh(new THREE.BoxGeometry(.5,.08,.28),new THREE.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.45}));
   fixture.position.copy(lamp.position); scene.add(fixture);
@@ -195,6 +202,7 @@ for(const [x,z,rot] of [[2,8,0],[18,5,Math.PI/2],[7,16,Math.PI/2],[14,12,0]]){
 }
 
 let yaw=0,pitch=0,locked=false,lookSensitivity=.0022;
+let shotCooldown=0, muzzleFlash=null;
 let touchMode=window.matchMedia("(pointer:coarse)").matches || "ontouchstart" in window;
 let gameActive=false;
 let moveTouchId=null,lookTouchId=null;
@@ -254,6 +262,7 @@ document.addEventListener("keydown",e=>{
   if(["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code)) e.preventDefault();
 });
 document.addEventListener("keyup",e=>{keys[e.code]=false;});
+document.addEventListener("mousedown",e=>{if(e.button===0&&gameActive)fireBlaster();});
 document.addEventListener("contextmenu",e=>e.preventDefault());
 document.getElementById("sensitivity").addEventListener("input",e=>{lookSensitivity=Number(e.target.value);});
 
@@ -264,6 +273,9 @@ const joystickZone=document.getElementById("joystick-zone");
 const joystickKnob=document.getElementById("joystick-knob");
 const runButton=document.getElementById("touch-run");
 const pauseButton=document.getElementById("touch-pause");
+const shootButton=document.getElementById("touch-shoot");
+const monsterCountLabel=document.getElementById("monster-count");
+const hitFlash=document.getElementById("hit-flash");
 function updateJoystick(e){
   const rect=joystickZone.getBoundingClientRect();
   const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
@@ -304,6 +316,7 @@ renderer.domElement.addEventListener("pointermove",e=>{
 function endLook(e){if(e.pointerId===lookTouchId)lookTouchId=null;}
 renderer.domElement.addEventListener("pointerup",endLook);
 renderer.domElement.addEventListener("pointercancel",endLook);
+shootButton.addEventListener("pointerdown",e=>{e.preventDefault();if(gameActive)fireBlaster();});
 runButton.addEventListener("pointerdown",e=>{e.preventDefault();runTouch=true;});
 runButton.addEventListener("pointerup",()=>{runTouch=false;});
 runButton.addEventListener("pointercancel",()=>{runTouch=false;});
@@ -322,6 +335,94 @@ function updateInputMode(){
 }
 window.addEventListener("resize",updateInputMode);
 
+// Roaming maze creatures: stylized, non-graphic sci-fi opponents.
+const monsters=[];
+const monsterSpots=[[5,1],[9,1],[15,1],[17,7],[3,11],[11,17]];
+const monsterBodyMat=new THREE.MeshStandardMaterial({color:0x6d9d70,roughness:.72,emissive:0x183d22,emissiveIntensity:.45});
+const monsterHeadMat=new THREE.MeshStandardMaterial({color:0x91bf86,roughness:.65,emissive:0x254a28,emissiveIntensity:.35});
+const monsterEyeMat=new THREE.MeshBasicMaterial({color:0xffd36b});
+function isOpenCell(x,z){return !!MAP[z]&&MAP[z][x]===".";}
+for(const [gx,gz] of monsterSpots){
+  if(!isOpenCell(gx,gz)) continue;
+  const creature=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.SphereGeometry(.28,12,10),monsterBodyMat);
+  body.position.y=.55; body.scale.set(1,1.25,.8); creature.add(body);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),monsterHeadMat);
+  head.position.set(0,.92,-.05); creature.add(head);
+  for(const ex of [-.085,.085]){
+    const eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),monsterEyeMat);
+    eye.position.set(ex,.96,-.225); creature.add(eye);
+  }
+  for(const side of [-1,1]){
+    const limb=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.28,3,6),monsterBodyMat);
+    limb.position.set(side*.29,.48,0); limb.rotation.z=side*.35; creature.add(limb);
+  }
+  creature.position.set(gx+.5,0,gz+.5);
+  creature.userData={hp:3,goal:null,stepTimer:0,phase:Math.random()*6.28};
+  scene.add(creature); monsters.push(creature);
+}
+monsterCountLabel.textContent=String(monsters.length);
+
+// A compact, fictional energy blaster is attached to the camera.
+const blaster=new THREE.Group();
+const blasterBody=new THREE.Mesh(new THREE.BoxGeometry(.19,.17,.48),new THREE.MeshStandardMaterial({color:0x263d4a,metalness:.75,roughness:.3}));
+blaster.add(blasterBody);
+const blasterTop=new THREE.Mesh(new THREE.BoxGeometry(.12,.075,.3),new THREE.MeshStandardMaterial({color:0x77d9ed,emissive:0x16718a,emissiveIntensity:1.2,metalness:.5,roughness:.25}));
+blasterTop.position.set(0,.105,-.035); blaster.add(blasterTop);
+const blasterGrip=new THREE.Mesh(new THREE.BoxGeometry(.12,.24,.14),new THREE.MeshStandardMaterial({color:0x17232b,metalness:.35,roughness:.7}));
+blasterGrip.position.set(0,-.18,.12); blasterGrip.rotation.x=-.18; blaster.add(blasterGrip);
+muzzleFlash=new THREE.PointLight(0x79eaff,0,3,2);
+muzzleFlash.position.set(0,.02,-.43); blaster.add(muzzleFlash);
+blaster.position.set(.38,-.32,-.72); camera.add(blaster);
+
+const shotRaycaster=new THREE.Raycaster();
+function fireBlaster(){
+  if(!gameActive||shotCooldown>0)return;
+  shotCooldown=.28;
+  muzzleFlash.intensity=5; blaster.position.z=-.66;
+  setTimeout(()=>{muzzleFlash.intensity=0;blaster.position.z=-.72;},75);
+  shotRaycaster.setFromCamera(new THREE.Vector2(0,0),camera);
+  const targets=shotRaycaster.intersectObjects(monsters,true);
+  if(targets.length){
+    let target=targets[0].object;
+    while(target.parent&&!target.userData.hp) target=target.parent;
+    if(target.userData.hp){
+      target.userData.hp--;
+      if(target.userData.hp<=0){
+        scene.remove(target);
+        const index=monsters.indexOf(target);
+        if(index>=0)monsters.splice(index,1);
+        monsterCountLabel.textContent=String(monsters.length);
+      }else{
+        hitFlash.classList.remove("active");void hitFlash.offsetWidth;hitFlash.classList.add("active");
+      }
+    }
+  }
+}
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&gameActive){e.preventDefault();fireBlaster();}});
+function updateMonsters(dt){
+  for(const m of monsters){
+    const d=m.userData; d.phase+=dt*3;
+    m.position.y=.035+Math.sin(d.phase)*.045;
+    d.stepTimer-=dt;
+    if(!d.goal||d.stepTimer<=0||Math.hypot(d.goal.x-m.position.x,d.goal.z-m.position.z)<.12){
+      const cx=Math.floor(m.position.x),cz=Math.floor(m.position.z);
+      const options=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dz])=>isOpenCell(cx+dx,cz+dz));
+      if(options.length){
+        const [dx,dz]=options[Math.floor(Math.random()*options.length)];
+        d.goal={x:cx+dx+.5,z:cz+dz+.5};
+      }else d.goal=null;
+      d.stepTimer=1.5+Math.random()*2;
+    }
+    if(d.goal){
+      const dx=d.goal.x-m.position.x,dz=d.goal.z-m.position.z,len=Math.hypot(dx,dz)||1;
+      const step=Math.min(len,.62*dt);
+      m.position.x+=dx/len*step; m.position.z+=dz/len*step;
+      m.rotation.y=Math.atan2(dx,dz);
+    }
+  }
+}
+
 function blocked(x,z){
   const minX=Math.floor(x-player.r),maxX=Math.floor(x+player.r);
   const minZ=Math.floor(z-player.r),maxZ=Math.floor(z+player.r);
@@ -339,6 +440,7 @@ function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.04);
   if(locked||gameActive){
+    shotCooldown=Math.max(0,shotCooldown-dt);
     let forward=moveVector.y*-1,side=moveVector.x;
     if(keys.KeyW||keys.ArrowUp)forward+=1;
     if(keys.KeyS||keys.ArrowDown)forward-=1;
@@ -352,6 +454,7 @@ function animate(){
     if(!blocked(player.x+dx,player.z))player.x+=dx;
     if(!blocked(player.x,player.z+dz))player.z+=dz;
   }
+  if(gameActive)updateMonsters(dt);
   camera.position.set(player.x,1.65,player.z);
   camera.rotation.order="YXZ";
   camera.rotation.y=yaw;
