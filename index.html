@@ -290,7 +290,8 @@ function showOverlay(title,buttonText,message){
   secondaryButton.style.display="none";
 }
 function requestGameLock(){
-  if(hasDied||hasWon){window.location.reload();return;}
+  if(hasDied){window.location.reload();return;}
+  if(hasWon)return;
   if(touchMode){
     gameActive=true;
     overlay.style.display="none";
@@ -305,7 +306,6 @@ function requestGameLock(){
   renderer.domElement.requestPointerLock();
 }
 startButton.addEventListener("click",requestGameLock);
-secondaryButton.addEventListener("click",()=>{location.href="?stage=1";});
 document.addEventListener("pointerlockchange",()=>{
   locked=document.pointerLockElement===renderer.domElement;
   if(hasDied){gameActive=false;return;}
