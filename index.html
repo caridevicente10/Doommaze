@@ -69,7 +69,7 @@ body{touch-action:none;overscroll-behavior:none}
 <body>
 <div id="hud" aria-hidden="true">
   <div id="brand">DOOMMAZE <span style="color:#e3a45e">/</span> SECTOR 01</div>
-  <div id="status">MONSTERS: <span id="monster-count">6</span> · ENERGY BLASTER</div>
+  <div id="status">MONSTERS: <span id="monster-count">6</span> · FIND THE EXIT</div>
   <div id="crosshair"></div><div id="hit-flash"></div>
   <div id="bottom-hint">WASD MOVE <span style="color:#e3a45e">·</span> MOUSE LOOK <span style="color:#e3a45e">·</span> CLICK / SPACE SHOOT <span style="color:#e3a45e">·</span> SHIFT RUN</div>
   <div id="pause-key">ESC — PAUSE</div>
@@ -88,7 +88,7 @@ body{touch-action:none;overscroll-behavior:none}
     </div>
     <button id="start" type="button">ENTER THE MAZE</button>
     <div id="settings"><label for="sensitivity">LOOK SENSITIVITY</label><input id="sensitivity" type="range" min="0.001" max="0.004" step="0.0002" value="0.0022"></div>
-    <p id="hint">Desktop: click or press SPACE to fire. Mobile: use the SHOOT button.<br>Monsters roam the maze and take a few energy hits to disappear.</p>
+    <p id="hint">Desktop: click or press SPACE to fire. Mobile: use the SHOOT button.<br>Monsters are tougher now. Find the glowing exit portal to escape.</p>
   </main>
 </div>
 <div id="footer">DOOMMAZE // PROTOTYPE BUILD</div>
@@ -195,6 +195,21 @@ for(const [x,z,color] of [[3,3,0xffbd78],[10,5,0x8fc8f0],[16,9,0xffbd78],[10,15,
   fixture.position.copy(lamp.position); scene.add(fixture);
 }
 
+// The exit portal marks the far end of this sector. Reach it to finish the maze.
+const exitGroup=new THREE.Group();
+const exitRing=new THREE.Mesh(new THREE.TorusGeometry(.66,.105,12,40),new THREE.MeshStandardMaterial({color:0x8cecff,emissive:0x1689bd,emissiveIntensity:2.1,metalness:.35,roughness:.22}));
+exitRing.position.set(19.5,1.18,17.22);exitGroup.add(exitRing);
+const exitCore=new THREE.Mesh(new THREE.CircleGeometry(.57,40),new THREE.MeshBasicMaterial({color:0x247fa5,transparent:true,opacity:.62,side:THREE.DoubleSide}));
+exitCore.position.set(19.5,1.18,17.25);exitGroup.add(exitCore);
+const exitBase=new THREE.Mesh(new THREE.CylinderGeometry(.82,.92,.12,24),new THREE.MeshStandardMaterial({color:0x344b59,metalness:.72,roughness:.32,emissive:0x123e52,emissiveIntensity:.7}));
+exitBase.position.set(19.5,.02,17.5);exitGroup.add(exitBase);
+for(const side of [-1,1]){
+  const pillar=new THREE.Mesh(new THREE.BoxGeometry(.16,2.35,.2),new THREE.MeshStandardMaterial({color:0x526d7b,metalness:.65,roughness:.35,emissive:0x16485d,emissiveIntensity:.5}));
+  pillar.position.set(19.5+side*.78,1.17,17.5);exitGroup.add(pillar);
+}
+const exitLight=new THREE.PointLight(0x55dfff,34,10,1.5);exitLight.position.set(19.5,1.7,16.8);exitGroup.add(exitLight);
+scene.add(exitGroup);
+
 // A few fixed industrial details decorate open areas without blocking routes.
 const pipeMat=new THREE.MeshStandardMaterial({color:0x53616b,metalness:.72,roughness:.38});
 for(const [x,z,rot] of [[2,8,0],[18,5,Math.PI/2],[7,16,Math.PI/2],[14,12,0]]){
@@ -205,7 +220,7 @@ for(const [x,z,rot] of [[2,8,0],[18,5,Math.PI/2],[7,16,Math.PI/2],[14,12,0]]){
 
 let yaw=0,pitch=0,locked=false,lookSensitivity=.0022;
 let shotCooldown=0, muzzleFlash=null;
-let hasDied=false;
+let hasDied=false,hasWon=false;
 let touchMode=window.matchMedia("(pointer:coarse)").matches || "ontouchstart" in window;
 let gameActive=false;
 let moveTouchId=null,lookTouchId=null;
@@ -226,7 +241,7 @@ function showOverlay(title,buttonText,message){
   hud.style.display="none";
 }
 function requestGameLock(){
-  if(hasDied){window.location.reload();return;}
+  if(hasDied||hasWon){window.location.reload();return;}
   if(touchMode){
     gameActive=true;
     overlay.style.display="none";
@@ -386,7 +401,7 @@ for(const [gx,gz] of monsterSpots){
   sightCone.frustumCulled=false; creature.add(sightCone);
   const coneEdges=new THREE.LineSegments(new THREE.EdgesGeometry(coneGeometry),new THREE.LineBasicMaterial({color:0xff755e,transparent:true,opacity:.75,depthWrite:false}));
   coneEdges.position.y=.008; creature.add(coneEdges);
-  creature.userData={hp:3,goal:null,stepTimer:0,phase:Math.random()*6.28,sightCone,sightHalfAngle,sightRadius};
+  creature.userData={hp:8,goal:null,stepTimer:0,phase:Math.random()*6.28,sightCone,sightHalfAngle,sightRadius,alertTimer:0,lastKnown:null};
   scene.add(creature); monsters.push(creature);
 }
 monsterCountLabel.textContent=String(monsters.length);
@@ -485,11 +500,18 @@ function fireBlaster(){
 }
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&gameActive){e.preventDefault();fireBlaster();}});
 function die(){
-  if(hasDied)return;
+  if(hasDied||hasWon)return;
   hasDied=true;gameActive=false;runTouch=false;resetJoystick();
   touchControls.classList.remove("active");
   if(document.pointerLockElement)document.exitPointerLock();
   showOverlay("YOU DIED","TRY AGAIN","A monster caught you in the maze.<br>Tap TRY AGAIN to restart and enter the maze again.");
+}
+function escapeMaze(){
+  if(hasWon||hasDied)return;
+  hasWon=true;gameActive=false;runTouch=false;resetJoystick();
+  touchControls.classList.remove("active");
+  if(document.pointerLockElement)document.exitPointerLock();
+  showOverlay("SECTOR 01 / COMPLETE","PLAY AGAIN","You found the exit and escaped the maze.<br>Tap PLAY AGAIN to start a new run.");
 }
 function findChaseWaypoint(startX,startZ,targetX,targetZ){
   const sx=Math.floor(startX),sz=Math.floor(startZ);
@@ -538,14 +560,17 @@ function updateMonsters(dt){
     // The floor cone is attached to the monster, so it rotates and moves with it.
     d.sightCone.material.opacity=seesPlayer?.29:.16;
     d.stepTimer-=dt;
-    if(seesPlayer){
-      // Chase only while the player is visible; route around walls through open cells.
+    if(seesPlayer){d.alertTimer=7;d.lastKnown={x:player.x,z:player.z};}
+    else d.alertTimer=Math.max(0,d.alertTimer-dt);
+    if(d.alertTimer>0){
+      // Keep following the last known position after the player rounds a corner.
       if(!d.goal||d.stepTimer<=0||Math.hypot(d.goal.x-m.position.x,d.goal.z-m.position.z)<.16){
-        d.goal=findChaseWaypoint(m.position.x,m.position.z,player.x,player.z);
+        const target=d.lastKnown||{x:player.x,z:player.z};
+        d.goal=findChaseWaypoint(m.position.x,m.position.z,target.x,target.z);
         d.stepTimer=.22;
       }
     }else{
-      // Lost sight: stop pursuing and resume wandering through nearby corridors.
+      // Alert expired: resume wandering through nearby corridors.
       if(d.mode==="chase"||!d.goal||d.stepTimer<=0||Math.hypot(d.goal.x-m.position.x,d.goal.z-m.position.z)<.16){
         const cx=Math.floor(m.position.x),cz=Math.floor(m.position.z);
         const options=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dz])=>isOpenCell(cx+dx,cz+dz));
@@ -556,12 +581,13 @@ function updateMonsters(dt){
         d.stepTimer=.9+Math.random()*1.2;
       }
     }
-    d.mode=seesPlayer?"chase":"wander";
-    const charging=seesPlayer;
+    }
+    d.mode=d.alertTimer>0?"chase":"wander";
+    const charging=d.alertTimer>0;
     m.position.y=.035+Math.sin(d.phase)*(charging?.085:.045);
     if(d.goal){
       const dx=d.goal.x-m.position.x,dz=d.goal.z-m.position.z,len=Math.hypot(dx,dz)||1;
-      const speed=charging?1.9:.58;
+      const speed=charging?2.15:.58;
       const step=Math.min(len,speed*dt);
       m.position.x+=dx/len*step; m.position.z+=dz/len*step;
       m.rotation.y=Math.atan2(dx,dz);
@@ -604,6 +630,7 @@ function animate(){
   updateVisibleBullets(dt);
   if(gameActive){
     updateMonsters(dt);
+    if(Math.hypot(player.x-19.5,player.z-17.5)<.82)escapeMaze();
     for(const monster of monsters){
       if(Math.hypot(monster.position.x-player.x,monster.position.z-player.z)<.52){die();break;}
     }
