@@ -401,7 +401,7 @@ for(const [gx,gz] of monsterSpots){
   sightCone.frustumCulled=false; creature.add(sightCone);
   const coneEdges=new THREE.LineSegments(new THREE.EdgesGeometry(coneGeometry),new THREE.LineBasicMaterial({color:0xff755e,transparent:true,opacity:.75,depthWrite:false}));
   coneEdges.position.y=.008; creature.add(coneEdges);
-  creature.userData={hp:8,goal:null,stepTimer:0,phase:Math.random()*6.28,sightCone,sightHalfAngle,sightRadius,alertTimer:0,lastKnown:null};
+  creature.userData={hp:5,goal:null,stepTimer:0,phase:Math.random()*6.28,sightCone,sightHalfAngle,sightRadius,alertTimer:0,lastKnown:null};
   scene.add(creature); monsters.push(creature);
 }
 monsterCountLabel.textContent=String(monsters.length);
