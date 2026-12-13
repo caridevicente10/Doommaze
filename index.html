@@ -369,7 +369,10 @@ for(const [gx,gz] of monsterSpots){
   }
   creature.scale.setScalar(1.6);
   creature.position.set(gx+.5,0,gz+.5);
-  creature.userData={hp:3,goal:null,stepTimer:0,phase:Math.random()*6.28};
+  const sightGeometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+  const sightLine=new THREE.Line(sightGeometry,new THREE.LineBasicMaterial({color:0xff3434,transparent:true,opacity:.9,depthTest:false}));
+  sightLine.visible=false; sightLine.frustumCulled=false; scene.add(sightLine);
+  creature.userData={hp:3,goal:null,stepTimer:0,phase:Math.random()*6.28,sightLine};
   scene.add(creature); monsters.push(creature);
 }
 monsterCountLabel.textContent=String(monsters.length);
@@ -495,21 +498,56 @@ function findChaseWaypoint(startX,startZ,targetX,targetZ){
   const [wx,wz]=cursor.split(",").map(Number);
   return {x:wx+.5,z:wz+.5};
 }
+function monsterCanSeePlayer(m){
+  // Sample the grid between monster and player. Any wall cell blocks sight.
+  const dx=player.x-m.position.x,dz=player.z-m.position.z;
+  const distance=Math.hypot(dx,dz);
+  if(distance>9)return false;
+  const samples=Math.ceil(distance*18);
+  for(let i=1;i<samples;i++){
+    const t=i/samples;
+    const x=Math.floor(m.position.x+dx*t);
+    const z=Math.floor(m.position.z+dz*t);
+    if(!isOpenCell(x,z))return false;
+  }
+  return true;
+}
 function updateMonsters(dt){
   for(const m of monsters){
     const d=m.userData; d.phase+=dt*8;
     const distance=Math.hypot(player.x-m.position.x,player.z-m.position.z);
+    const seesPlayer=monsterCanSeePlayer(m);
+    // The red sight line appears only while the monster has a clear view.
+    const sightStart=new THREE.Vector3(m.position.x,m.position.y+1.48,m.position.z);
+    const sightEnd=new THREE.Vector3(player.x,1.65/WORLD_SCALE,player.z);
+    d.sightLine.visible=seesPlayer;
+    if(seesPlayer)d.sightLine.geometry.setFromPoints([sightStart,sightEnd]);
+
     d.stepTimer-=dt;
-    // Recalculate a shortest corridor route often so every creature actively hunts the player.
-    if(!d.goal||d.stepTimer<=0||Math.hypot(d.goal.x-m.position.x,d.goal.z-m.position.z)<.16){
-      d.goal=findChaseWaypoint(m.position.x,m.position.z,player.x,player.z);
-      d.stepTimer=.28;
+    if(seesPlayer){
+      // Chase only while the player is visible; route around walls through open cells.
+      if(!d.goal||d.stepTimer<=0||Math.hypot(d.goal.x-m.position.x,d.goal.z-m.position.z)<.16){
+        d.goal=findChaseWaypoint(m.position.x,m.position.z,player.x,player.z);
+        d.stepTimer=.22;
+      }
+    }else{
+      // Lost sight: stop pursuing and resume wandering through nearby corridors.
+      if(d.mode==="chase"||!d.goal||d.stepTimer<=0||Math.hypot(d.goal.x-m.position.x,d.goal.z-m.position.z)<.16){
+        const cx=Math.floor(m.position.x),cz=Math.floor(m.position.z);
+        const options=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dz])=>isOpenCell(cx+dx,cz+dz));
+        if(options.length){
+          const [dx,dz]=options[Math.floor(Math.random()*options.length)];
+          d.goal={x:cx+dx+.5,z:cz+dz+.5};
+        }else d.goal=null;
+        d.stepTimer=.9+Math.random()*1.2;
+      }
     }
-    const charging=distance<7;
+    d.mode=seesPlayer?"chase":"wander";
+    const charging=seesPlayer;
     m.position.y=.035+Math.sin(d.phase)*(charging?.085:.045);
     if(d.goal){
       const dx=d.goal.x-m.position.x,dz=d.goal.z-m.position.z,len=Math.hypot(dx,dz)||1;
-      const speed=charging?1.75:1.15;
+      const speed=charging?1.9:.58;
       const step=Math.min(len,speed*dt);
       m.position.x+=dx/len*step; m.position.z+=dz/len*step;
       m.rotation.y=Math.atan2(dx,dz);
