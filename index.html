@@ -380,11 +380,18 @@ const blasterBody=new THREE.Mesh(new THREE.BoxGeometry(.19,.17,.48),new THREE.Me
 blaster.add(blasterBody);
 const blasterTop=new THREE.Mesh(new THREE.BoxGeometry(.12,.075,.3),new THREE.MeshStandardMaterial({color:0x77d9ed,emissive:0x16718a,emissiveIntensity:1.2,metalness:.5,roughness:.25}));
 blasterTop.position.set(0,.105,-.035); blaster.add(blasterTop);
-const blasterGrip=new THREE.Mesh(new THREE.BoxGeometry(.12,.24,.14),new THREE.MeshStandardMaterial({color:0x17232b,metalness:.35,roughness:.7}));
-blasterGrip.position.set(0,-.18,.12); blasterGrip.rotation.x=-.18; blaster.add(blasterGrip);
+const blasterGrip=new THREE.Mesh(new THREE.BoxGeometry(.15,.27,.17),new THREE.MeshStandardMaterial({color:0x17232b,metalness:.35,roughness:.7}));
+blasterGrip.position.set(0,-.2,.12); blasterGrip.rotation.x=-.18; blaster.add(blasterGrip);
+const barrel=new THREE.Mesh(new THREE.CylinderGeometry(.065,.085,.42,12),new THREE.MeshStandardMaterial({color:0x405968,metalness:.8,roughness:.25}));
+barrel.rotation.x=Math.PI/2; barrel.position.set(0,.015,-.38); blaster.add(barrel);
+const hand=new THREE.Mesh(new THREE.BoxGeometry(.19,.16,.27),new THREE.MeshStandardMaterial({color:0x344b59,metalness:.35,roughness:.72}));
+hand.position.set(0,-.31,.02); hand.rotation.x=-.25; blaster.add(hand);
 muzzleFlash=new THREE.PointLight(0x79eaff,0,3,2);
-muzzleFlash.position.set(0,.02,-.43); blaster.add(muzzleFlash);
-blaster.position.set(.38,-.32,-.72); camera.add(blaster);
+muzzleFlash.position.set(0,.02,-.62); blaster.add(muzzleFlash);
+blaster.scale.setScalar(1.18);
+blaster.position.set(.43,-.39,-.82); camera.add(blaster);
+// The camera must be in the scene graph for its attached first-person blaster to render.
+scene.add(camera);
 
 const shotRaycaster=new THREE.Raycaster();
 const visibleBullets=[];
@@ -467,25 +474,46 @@ function die(){
   if(document.pointerLockElement)document.exitPointerLock();
   showOverlay("YOU DIED","TRY AGAIN","A monster caught you in the maze.<br>Tap TRY AGAIN to restart and enter the maze again.");
 }
+function findChaseWaypoint(startX,startZ,targetX,targetZ){
+  const sx=Math.floor(startX),sz=Math.floor(startZ);
+  const tx=Math.floor(targetX),tz=Math.floor(targetZ);
+  if(!isOpenCell(sx,sz)||!isOpenCell(tx,tz))return null;
+  const queue=[[sx,sz]], cameFrom=new Map(), key=(x,z)=>x+","+z;
+  cameFrom.set(key(sx,sz),null);
+  for(let i=0;i<queue.length;i++){
+    const [x,z]=queue[i];
+    if(x===tx&&z===tz)break;
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,nz=z+dz,k=key(nx,nz);
+      if(isOpenCell(nx,nz)&&!cameFrom.has(k)){cameFrom.set(k,key(x,z));queue.push([nx,nz]);}
+    }
+  }
+  let cursor=key(tx,tz);
+  if(!cameFrom.has(cursor))return null;
+  let previous=cameFrom.get(cursor);
+  while(previous&&previous!==key(sx,sz)){cursor=previous;previous=cameFrom.get(cursor);}
+  const [wx,wz]=cursor.split(",").map(Number);
+  return {x:wx+.5,z:wz+.5};
+}
 function updateMonsters(dt){
   for(const m of monsters){
-    const d=m.userData; d.phase+=dt*3;
-    m.position.y=.035+Math.sin(d.phase)*.045;
+    const d=m.userData; d.phase+=dt*8;
+    const distance=Math.hypot(player.x-m.position.x,player.z-m.position.z);
     d.stepTimer-=dt;
-    if(!d.goal||d.stepTimer<=0||Math.hypot(d.goal.x-m.position.x,d.goal.z-m.position.z)<.12){
-      const cx=Math.floor(m.position.x),cz=Math.floor(m.position.z);
-      const options=[[1,0],[-1,0],[0,1],[0,-1]].filter(([dx,dz])=>isOpenCell(cx+dx,cz+dz));
-      if(options.length){
-        const [dx,dz]=options[Math.floor(Math.random()*options.length)];
-        d.goal={x:cx+dx+.5,z:cz+dz+.5};
-      }else d.goal=null;
-      d.stepTimer=1.5+Math.random()*2;
+    // Recalculate a shortest corridor route often so every creature actively hunts the player.
+    if(!d.goal||d.stepTimer<=0||Math.hypot(d.goal.x-m.position.x,d.goal.z-m.position.z)<.16){
+      d.goal=findChaseWaypoint(m.position.x,m.position.z,player.x,player.z);
+      d.stepTimer=.28;
     }
+    const charging=distance<7;
+    m.position.y=.035+Math.sin(d.phase)*(charging?.085:.045);
     if(d.goal){
       const dx=d.goal.x-m.position.x,dz=d.goal.z-m.position.z,len=Math.hypot(dx,dz)||1;
-      const step=Math.min(len,.62*dt);
+      const speed=charging?1.75:1.15;
+      const step=Math.min(len,speed*dt);
       m.position.x+=dx/len*step; m.position.z+=dz/len*step;
       m.rotation.y=Math.atan2(dx,dz);
+      m.rotation.x=charging?Math.sin(d.phase)*.09:0;
     }
   }
 }
@@ -528,7 +556,7 @@ function animate(){
       if(Math.hypot(monster.position.x-player.x,monster.position.z-player.z)<.52){die();break;}
     }
   }
-  camera.position.set(player.x*WORLD_SCALE,1.65,player.z*WORLD_SCALE);
+  camera.position.set(player.x,1.65/WORLD_SCALE,player.z);
   camera.rotation.order="YXZ";
   camera.rotation.y=yaw;
   camera.rotation.x=pitch;
