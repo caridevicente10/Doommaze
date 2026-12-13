@@ -345,7 +345,8 @@ const monsters=[];
 const monsterSpots=[[5,1],[9,1],[15,1],[17,7],[3,11],[11,17]];
 const monsterBodyMat=new THREE.MeshStandardMaterial({color:0x6d9d70,roughness:.72,emissive:0x183d22,emissiveIntensity:.45});
 const monsterHeadMat=new THREE.MeshStandardMaterial({color:0x91bf86,roughness:.65,emissive:0x254a28,emissiveIntensity:.35});
-const monsterEyeMat=new THREE.MeshBasicMaterial({color:0xffd36b});
+const monsterEyeMat=new THREE.MeshBasicMaterial({color:0xff3b24});
+const monsterHornMat=new THREE.MeshStandardMaterial({color:0x26302b,roughness:.9});
 function isOpenCell(x,z){return !!MAP[z]&&MAP[z][x]===".";}
 for(const [gx,gz] of monsterSpots){
   if(!isOpenCell(gx,gz)) continue;
@@ -359,9 +360,14 @@ for(const [gx,gz] of monsterSpots){
     eye.position.set(ex,.96,-.225); creature.add(eye);
   }
   for(const side of [-1,1]){
-    const limb=new THREE.Mesh(new THREE.CapsuleGeometry(.065,.28,3,6),monsterBodyMat);
+    const limb=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.34,3,6),monsterBodyMat);
     limb.position.set(side*.29,.48,0); limb.rotation.z=side*.35; creature.add(limb);
+    const horn=new THREE.Mesh(new THREE.ConeGeometry(.075,.34,7),monsterHornMat);
+    horn.position.set(side*.15,1.13,-.02); horn.rotation.z=side*-.38; creature.add(horn);
+    const claw=new THREE.Mesh(new THREE.ConeGeometry(.045,.2,6),monsterHornMat);
+    claw.position.set(side*.34,.23,-.04); claw.rotation.z=Math.PI; creature.add(claw);
   }
+  creature.scale.setScalar(1.6);
   creature.position.set(gx+.5,0,gz+.5);
   creature.userData={hp:3,goal:null,stepTimer:0,phase:Math.random()*6.28};
   scene.add(creature); monsters.push(creature);
@@ -381,9 +387,29 @@ muzzleFlash.position.set(0,.02,-.43); blaster.add(muzzleFlash);
 blaster.position.set(.38,-.32,-.72); camera.add(blaster);
 
 const shotRaycaster=new THREE.Raycaster();
+const visibleBullets=[];
+const bulletCoreMat=new THREE.MeshBasicMaterial({color:0xbaf8ff});
+const bulletTrailMat=new THREE.MeshBasicMaterial({color:0x20cfff,transparent:true,opacity:.82});
+function spawnVisibleBullet(){
+  const bullet=new THREE.Group();
+  const core=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),bulletCoreMat);
+  const trail=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.42,8),bulletTrailMat);
+  trail.rotation.x=Math.PI/2; trail.position.z=.22;
+  bullet.add(core,trail);
+  bullet.position.set(0,0,-.92);
+  camera.add(bullet);
+  visibleBullets.push({mesh:bullet,age:0});
+}
+function updateVisibleBullets(dt){
+  for(let i=visibleBullets.length-1;i>=0;i--){
+    const b=visibleBullets[i]; b.age+=dt; b.mesh.position.z-=24*dt;
+    if(b.age>1.1){camera.remove(b.mesh);visibleBullets.splice(i,1);}
+  }
+}
 function fireBlaster(){
   if(!gameActive||shotCooldown>0)return;
   shotCooldown=.28;
+  spawnVisibleBullet();
   muzzleFlash.intensity=5; blaster.position.z=-.66;
   setTimeout(()=>{muzzleFlash.intensity=0;blaster.position.z=-.72;},75);
   shotRaycaster.setFromCamera(new THREE.Vector2(0,0),camera);
@@ -466,6 +492,7 @@ function animate(){
     if(!blocked(player.x+dx,player.z))player.x+=dx;
     if(!blocked(player.x,player.z+dz))player.z+=dz;
   }
+  updateVisibleBullets(dt);
   if(gameActive){
     updateMonsters(dt);
     for(const monster of monsters){
