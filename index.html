@@ -32,7 +32,9 @@ h1 span{color:var(--accent)}
 button{font:inherit}
 #start{width:100%;padding:14px 18px;background:var(--accent);color:#071018;border:0;border-radius:3px;font-weight:900;letter-spacing:1.8px;font-size:13px;cursor:pointer;transition:filter .15s,transform .15s}
 #start:hover{filter:brightness(1.12);transform:translateY(-1px)}
-#start:focus-visible{outline:2px solid white;outline-offset:3px}
+#start:focus-visible,#secondary:focus-visible{outline:2px solid white;outline-offset:3px}
+#secondary{display:none;width:100%;margin-top:12px;padding:12px 18px;background:#182633;color:#d7e8f2;border:1px solid #526779;border-radius:3px;font-weight:800;letter-spacing:1px;font-size:11px;cursor:pointer}
+#secondary:hover{background:#24394a}
 #hint{margin:14px 0 0;color:#8091a2;font-size:11px;line-height:1.5;text-align:center}
 #settings{margin-top:18px;display:flex;align-items:center;gap:12px;color:#aebdca;font-size:11px}
 #sensitivity{width:100%;accent-color:var(--accent)}
@@ -68,7 +70,7 @@ body{touch-action:none;overscroll-behavior:none}
 </head>
 <body>
 <div id="hud" aria-hidden="true">
-  <div id="brand">DOOMMAZE <span style="color:#e3a45e">/</span> SECTOR 01</div>
+  <div id="brand">DOOMMAZE <span style="color:#e3a45e">/</span> SECTOR 0<span id="stage-label">1</span></div>
   <div id="status">MONSTERS: <span id="monster-count">6</span> · FIND THE EXIT</div>
   <div id="crosshair"></div><div id="hit-flash"></div>
   <div id="bottom-hint">WASD MOVE <span style="color:#e3a45e">·</span> MOUSE LOOK <span style="color:#e3a45e">·</span> CLICK / SPACE SHOOT <span style="color:#e3a45e">·</span> SHIFT RUN</div>
@@ -76,7 +78,7 @@ body{touch-action:none;overscroll-behavior:none}
 </div>
 <div id="overlay">
   <main id="panel">
-    <div id="eyebrow">INDUSTRIAL MAZE EXPERIMENT / 001</div>
+    <div id="eyebrow">INDUSTRIAL MAZE EXPERIMENT / 00<span id="menu-stage">1</span></div>
     <h1>DOOM<span>MAZE</span></h1>
     <p id="subtitle">Explore a brighter industrial maze, avoid roaming creatures, and use your energy blaster to clear a path.</p>
     <div id="rule"></div>
@@ -87,6 +89,7 @@ body{touch-action:none;overscroll-behavior:none}
       <div class="control"><span class="key">CLICK / SPACE</span> Shoot</div>
     </div>
     <button id="start" type="button">ENTER THE MAZE</button>
+    <button id="secondary" type="button">PLAY MAZE ONE AGAIN</button>
     <div id="settings"><label for="sensitivity">LOOK SENSITIVITY</label><input id="sensitivity" type="range" min="0.001" max="0.004" step="0.0002" value="0.0022"></div>
     <p id="hint">Desktop: click or press SPACE to fire. Mobile: use the SHOOT button.<br>Monsters are tougher now. Find the glowing exit portal to escape.</p>
   </main>
@@ -104,7 +107,28 @@ body{touch-action:none;overscroll-behavior:none}
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
 
-const MAP = [
+const STAGE = new URLSearchParams(location.search).get("stage")==="2" ? 2 : 1;
+function createStageTwoMap(){
+  const cols=10,rows=9,width=cols*2+1,height=rows*2+1;
+  const grid=Array.from({length:height},()=>Array(width).fill("#"));
+  const visited=new Set(["0,0"]),stack=[[0,0]];
+  grid[1][1]=".";
+  let seed=20261213;
+  const random=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+  while(stack.length){
+    const [cx,cz]=stack[stack.length-1];
+    const choices=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dz])=>[cx+dx,cz+dz,dx,dz])
+      .filter(([nx,nz])=>nx>=0&&nz>=0&&nx<cols&&nz<rows&&!visited.has(nx+","+nz));
+    if(!choices.length){stack.pop();continue;}
+    const [nx,nz,dx,dz]=choices[Math.floor(random()*choices.length)];
+    grid[cz*2+1+dz][cx*2+1+dx]=".";
+    grid[nz*2+1][nx*2+1]=".";
+    visited.add(nx+","+nz);stack.push([nx,nz]);
+  }
+  return grid.map(row=>row.join(""));
+}
+let MAP = STAGE===2 ? createStageTwoMap() : [
+
 "#####################",
 "#.....#.......#.....#",
 "#.###.#.#####.#.###.#",
@@ -125,6 +149,20 @@ const MAP = [
 "#.........#.........#",
 "#####################"
 ];
+function findExitCell(){
+  const queue=[[1,1,0]],seen=new Set(["1,1"]);
+  let farthest={x:1.5,z:1.5,d:0};
+  for(let i=0;i<queue.length;i++){
+    const [x,z,d]=queue[i];
+    if(d>farthest.d)farthest={x:x+.5,z:z+.5,d};
+    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const nx=x+dx,nz=z+dz,key=nx+","+nz;
+      if(MAP[nz]&&MAP[nz][nx]==="."&&!seen.has(key)){seen.add(key);queue.push([nx,nz,d+1]);}
+    }
+  }
+  return farthest;
+}
+const EXIT = STAGE===2 ? findExitCell() : {x:19.5,z:17.5};
 
 const WORLD_SCALE=1.35; // Wider corridors and larger rooms, with the same collision grid.
 const scene = new THREE.Scene();
@@ -197,17 +235,18 @@ for(const [x,z,color] of [[3,3,0xffbd78],[10,5,0x8fc8f0],[16,9,0xffbd78],[10,15,
 
 // The exit portal marks the far end of this sector. Reach it to finish the maze.
 const exitGroup=new THREE.Group();
-const exitRing=new THREE.Mesh(new THREE.TorusGeometry(.66,.105,12,40),new THREE.MeshStandardMaterial({color:0x8cecff,emissive:0x1689bd,emissiveIntensity:2.1,metalness:.35,roughness:.22}));
-exitRing.position.set(19.5,1.18,17.22);exitGroup.add(exitRing);
-const exitCore=new THREE.Mesh(new THREE.CircleGeometry(.57,40),new THREE.MeshBasicMaterial({color:0x247fa5,transparent:true,opacity:.62,side:THREE.DoubleSide}));
-exitCore.position.set(19.5,1.18,17.25);exitGroup.add(exitCore);
-const exitBase=new THREE.Mesh(new THREE.CylinderGeometry(.82,.92,.12,24),new THREE.MeshStandardMaterial({color:0x344b59,metalness:.72,roughness:.32,emissive:0x123e52,emissiveIntensity:.7}));
-exitBase.position.set(19.5,.02,17.5);exitGroup.add(exitBase);
+const portalColor=STAGE===2?0x65ff8a:0x8cecff,portalGlow=STAGE===2?0x168b38:0x1689bd;
+const exitRing=new THREE.Mesh(new THREE.TorusGeometry(.66,.105,12,40),new THREE.MeshStandardMaterial({color:portalColor,emissive:portalGlow,emissiveIntensity:2.1,metalness:.35,roughness:.22}));
+exitRing.position.set(EXIT.x,1.18,EXIT.z-.28);exitGroup.add(exitRing);
+const exitCore=new THREE.Mesh(new THREE.CircleGeometry(.57,40),new THREE.MeshBasicMaterial({color:portalGlow,transparent:true,opacity:.62,side:THREE.DoubleSide}));
+exitCore.position.set(EXIT.x,1.18,EXIT.z-.25);exitGroup.add(exitCore);
+const exitBase=new THREE.Mesh(new THREE.CylinderGeometry(.82,.92,.12,24),new THREE.MeshStandardMaterial({color:0x344b59,metalness:.72,roughness:.32,emissive:portalGlow,emissiveIntensity:.7}));
+exitBase.position.set(EXIT.x,.02,EXIT.z);exitGroup.add(exitBase);
 for(const side of [-1,1]){
-  const pillar=new THREE.Mesh(new THREE.BoxGeometry(.16,2.35,.2),new THREE.MeshStandardMaterial({color:0x526d7b,metalness:.65,roughness:.35,emissive:0x16485d,emissiveIntensity:.5}));
-  pillar.position.set(19.5+side*.78,1.17,17.5);exitGroup.add(pillar);
+  const pillar=new THREE.Mesh(new THREE.BoxGeometry(.16,2.35,.2),new THREE.MeshStandardMaterial({color:0x526d7b,metalness:.65,roughness:.35,emissive:portalGlow,emissiveIntensity:.5}));
+  pillar.position.set(EXIT.x+side*.78,1.17,EXIT.z);exitGroup.add(pillar);
 }
-const exitLight=new THREE.PointLight(0x55dfff,34,10,1.5);exitLight.position.set(19.5,1.7,16.8);exitGroup.add(exitLight);
+const exitLight=new THREE.PointLight(portalColor,34,10,1.5);exitLight.position.set(EXIT.x,1.7,EXIT.z-.7);exitGroup.add(exitLight);
 scene.add(exitGroup);
 
 // A few fixed industrial details decorate open areas without blocking routes.
@@ -230,8 +269,17 @@ const player={x:1.5,z:1.5,r:.22};
 const keys=Object.create(null);
 const overlay=document.getElementById("overlay");
 const startButton=document.getElementById("start");
+const secondaryButton=document.getElementById("secondary");
 const hud=document.getElementById("hud");
 const hint=document.getElementById("hint");
+document.getElementById("stage-label").textContent=String(STAGE);
+document.getElementById("menu-stage").textContent=String(STAGE);
+if(STAGE===2){
+  document.getElementById("eyebrow").textContent="INDUSTRIAL MAZE EXPERIMENT / 002";
+  startButton.textContent="ENTER STAGE TWO";
+  document.getElementById("subtitle").textContent="Stage Two: a slightly longer industrial maze. Find the green exit portal.";
+  hint.innerHTML="Find the green portal to complete Stage Two.<br>Desktop: click or press SPACE to fire. Mobile: use the SHOOT button.";
+}
 
 function showOverlay(title,buttonText,message){
   document.querySelector("#eyebrow").textContent=title;
@@ -239,6 +287,7 @@ function showOverlay(title,buttonText,message){
   hint.innerHTML=message;
   overlay.style.display="grid";
   hud.style.display="none";
+  secondaryButton.style.display="none";
 }
 function requestGameLock(){
   if(hasDied||hasWon){window.location.reload();return;}
@@ -256,6 +305,7 @@ function requestGameLock(){
   renderer.domElement.requestPointerLock();
 }
 startButton.addEventListener("click",requestGameLock);
+secondaryButton.addEventListener("click",()=>{location.href="?stage=1";});
 document.addEventListener("pointerlockchange",()=>{
   locked=document.pointerLockElement===renderer.domElement;
   if(hasDied){gameActive=false;return;}
@@ -511,7 +561,19 @@ function escapeMaze(){
   hasWon=true;gameActive=false;runTouch=false;resetJoystick();
   touchControls.classList.remove("active");
   if(document.pointerLockElement)document.exitPointerLock();
-  showOverlay("SECTOR 01 / COMPLETE","PLAY AGAIN","You found the exit and escaped the maze.<br>Tap PLAY AGAIN to start a new run.");
+  if(STAGE===1){
+    showOverlay("STAGE ONE / COMPLETE","STAGE TWO","You found the cyan exit portal.<br>Ready for a slightly longer maze?");
+    secondaryButton.textContent="OR PLAY MAZE ONE AGAIN";
+    secondaryButton.style.display="block";
+    startButton.onclick=()=>{location.href="?stage=2";};
+    secondaryButton.onclick=()=>{location.href="?stage=1";};
+  }else{
+    showOverlay("STAGE TWO / COMPLETE","PLAY STAGE TWO AGAIN","You found the green exit portal and completed Stage Two.");
+    secondaryButton.textContent="PLAY MAZE ONE AGAIN";
+    secondaryButton.style.display="block";
+    startButton.onclick=()=>{location.href="?stage=2";};
+    secondaryButton.onclick=()=>{location.href="?stage=1";};
+  }
 }
 function findChaseWaypoint(startX,startZ,targetX,targetZ){
   const sx=Math.floor(startX),sz=Math.floor(startZ);
@@ -629,7 +691,7 @@ function animate(){
   updateVisibleBullets(dt);
   if(gameActive){
     updateMonsters(dt);
-    if(Math.hypot(player.x-19.5,player.z-17.5)<.82)escapeMaze();
+    if(Math.hypot(player.x-EXIT.x,player.z-EXIT.z)<.82)escapeMaze();
     for(const monster of monsters){
       if(Math.hypot(monster.position.x-player.x,monster.position.z-player.z)<.52){die();break;}
     }
