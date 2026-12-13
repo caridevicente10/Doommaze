@@ -388,22 +388,51 @@ blaster.position.set(.38,-.32,-.72); camera.add(blaster);
 
 const shotRaycaster=new THREE.Raycaster();
 const visibleBullets=[];
-const bulletCoreMat=new THREE.MeshBasicMaterial({color:0xbaf8ff});
-const bulletTrailMat=new THREE.MeshBasicMaterial({color:0x20cfff,transparent:true,opacity:.82});
+const bulletAxis=new THREE.Vector3(0,1,0);
 function spawnVisibleBullet(){
+  // Projectiles live in the maze world, not on the camera, so they travel
+  // away from the player and remain visible even when a shot misses.
+  const direction=new THREE.Vector3();
+  camera.getWorldDirection(direction);
+  const right=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);
+  const up=new THREE.Vector3(0,1,0).applyQuaternion(camera.quaternion);
+  const worldStart=new THREE.Vector3();
+  camera.getWorldPosition(worldStart);
+  worldStart.addScaledVector(right,.28).addScaledVector(up,-.2).addScaledVector(direction,.72);
+
   const bullet=new THREE.Group();
-  const core=new THREE.Mesh(new THREE.SphereGeometry(.065,10,8),bulletCoreMat);
-  const trail=new THREE.Mesh(new THREE.CylinderGeometry(.025,.045,.42,8),bulletTrailMat);
-  trail.rotation.x=Math.PI/2; trail.position.z=.22;
-  bullet.add(core,trail);
-  bullet.position.set(0,0,-.92);
-  camera.add(bullet);
-  visibleBullets.push({mesh:bullet,age:0});
+  const core=new THREE.Mesh(
+    new THREE.SphereGeometry(.085,12,10),
+    new THREE.MeshBasicMaterial({color:0xeaffff})
+  );
+  const glow=new THREE.Mesh(
+    new THREE.SphereGeometry(.16,12,10),
+    new THREE.MeshBasicMaterial({color:0x20cfff,transparent:true,opacity:.42,depthWrite:false})
+  );
+  const trail=new THREE.Mesh(
+    new THREE.CylinderGeometry(.035,.075,.72,10),
+    new THREE.MeshBasicMaterial({color:0x32dcff,transparent:true,opacity:.95,depthWrite:false})
+  );
+  trail.position.y=-.38;
+  bullet.add(glow,trail,core);
+  bullet.quaternion.setFromUnitVectors(bulletAxis,direction);
+  bullet.position.copy(scene.worldToLocal(worldStart));
+  scene.add(bullet);
+  visibleBullets.push({mesh:bullet,direction:direction.clone(),age:0});
 }
 function updateVisibleBullets(dt){
   for(let i=visibleBullets.length-1;i>=0;i--){
-    const b=visibleBullets[i]; b.age+=dt; b.mesh.position.z-=24*dt;
-    if(b.age>1.1){camera.remove(b.mesh);visibleBullets.splice(i,1);}
+    const b=visibleBullets[i];
+    b.age+=dt;
+    b.mesh.position.addScaledVector(b.direction,30*dt/WORLD_SCALE);
+    const fade=Math.max(0,1-b.age/1.15);
+    b.mesh.children[0].material.opacity=.42*fade;
+    b.mesh.children[1].material.opacity=.95*fade;
+    if(b.age>1.15){
+      scene.remove(b.mesh);
+      b.mesh.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});
+      visibleBullets.splice(i,1);
+    }
   }
 }
 function fireBlaster(){
