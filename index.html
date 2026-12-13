@@ -126,9 +126,11 @@ const MAP = [
 "#####################"
 ];
 
+const WORLD_SCALE=1.35; // Wider corridors and larger rooms, with the same collision grid.
 const scene = new THREE.Scene();
+scene.scale.setScalar(WORLD_SCALE);
 scene.background = new THREE.Color(0x18232d);
-scene.fog = new THREE.Fog(0x18232d, 16, 52);
+scene.fog = new THREE.Fog(0x18232d, 22, 70);
 const camera = new THREE.PerspectiveCamera(74, innerWidth/innerHeight, 0.1, 100);
 const renderer = new THREE.WebGLRenderer({antialias:true, powerPreference:"high-performance"});
 renderer.domElement.className = "game";
@@ -203,6 +205,7 @@ for(const [x,z,rot] of [[2,8,0],[18,5,Math.PI/2],[7,16,Math.PI/2],[14,12,0]]){
 
 let yaw=0,pitch=0,locked=false,lookSensitivity=.0022;
 let shotCooldown=0, muzzleFlash=null;
+let hasDied=false;
 let touchMode=window.matchMedia("(pointer:coarse)").matches || "ontouchstart" in window;
 let gameActive=false;
 let moveTouchId=null,lookTouchId=null;
@@ -223,6 +226,7 @@ function showOverlay(title,buttonText,message){
   hud.style.display="none";
 }
 function requestGameLock(){
+  if(hasDied){window.location.reload();return;}
   if(touchMode){
     gameActive=true;
     overlay.style.display="none";
@@ -239,6 +243,7 @@ function requestGameLock(){
 startButton.addEventListener("click",requestGameLock);
 document.addEventListener("pointerlockchange",()=>{
   locked=document.pointerLockElement===renderer.domElement;
+  if(hasDied){gameActive=false;return;}
   if(!touchMode) gameActive=locked;
   if(locked){
     overlay.style.display="none";
@@ -400,6 +405,13 @@ function fireBlaster(){
   }
 }
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&gameActive){e.preventDefault();fireBlaster();}});
+function die(){
+  if(hasDied)return;
+  hasDied=true;gameActive=false;runTouch=false;resetJoystick();
+  touchControls.classList.remove("active");
+  if(document.pointerLockElement)document.exitPointerLock();
+  showOverlay("YOU DIED","TRY AGAIN","A monster caught you in the maze.<br>Tap TRY AGAIN to restart and enter the maze again.");
+}
 function updateMonsters(dt){
   for(const m of monsters){
     const d=m.userData; d.phase+=dt*3;
@@ -454,8 +466,13 @@ function animate(){
     if(!blocked(player.x+dx,player.z))player.x+=dx;
     if(!blocked(player.x,player.z+dz))player.z+=dz;
   }
-  if(gameActive)updateMonsters(dt);
-  camera.position.set(player.x,1.65,player.z);
+  if(gameActive){
+    updateMonsters(dt);
+    for(const monster of monsters){
+      if(Math.hypot(monster.position.x-player.x,monster.position.z-player.z)<.52){die();break;}
+    }
+  }
+  camera.position.set(player.x*WORLD_SCALE,1.65,player.z*WORLD_SCALE);
   camera.rotation.order="YXZ";
   camera.rotation.y=yaw;
   camera.rotation.x=pitch;
