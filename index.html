@@ -581,7 +581,6 @@ function updateMonsters(dt){
         d.stepTimer=.9+Math.random()*1.2;
       }
     }
-    }
     d.mode=d.alertTimer>0?"chase":"wander";
     const charging=d.alertTimer>0;
     m.position.y=.035+Math.sin(d.phase)*(charging?.085:.045);
