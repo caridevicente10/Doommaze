@@ -369,10 +369,24 @@ for(const [gx,gz] of monsterSpots){
   }
   creature.scale.setScalar(1.6);
   creature.position.set(gx+.5,0,gz+.5);
-  const sightGeometry=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
-  const sightLine=new THREE.Line(sightGeometry,new THREE.LineBasicMaterial({color:0xff3434,transparent:true,opacity:.9,depthTest:false}));
-  sightLine.visible=false; sightLine.frustumCulled=false; scene.add(sightLine);
-  creature.userData={hp:3,goal:null,stepTimer:0,phase:Math.random()*6.28,sightLine};
+  // A translucent floor cone shows the monster's forward-facing vision radius.
+  const sightRadius=5, sightHalfAngle=Math.PI*35/180, sightSegments=36;
+  const conePositions=[0,.035,0];
+  for(let i=0;i<=sightSegments;i++){
+    const angle=-sightHalfAngle+(i/sightSegments)*(sightHalfAngle*2);
+    conePositions.push(Math.sin(angle)*sightRadius,.035,Math.cos(angle)*sightRadius);
+  }
+  const coneIndices=[];
+  for(let i=0;i<sightSegments;i++)coneIndices.push(0,i+1,i+2);
+  const coneGeometry=new THREE.BufferGeometry();
+  coneGeometry.setAttribute("position",new THREE.Float32BufferAttribute(conePositions,3));
+  coneGeometry.setIndex(coneIndices); coneGeometry.computeVertexNormals();
+  const coneMaterial=new THREE.MeshBasicMaterial({color:0xff4b35,transparent:true,opacity:.19,side:THREE.DoubleSide,depthWrite:false});
+  const sightCone=new THREE.Mesh(coneGeometry,coneMaterial);
+  sightCone.frustumCulled=false; creature.add(sightCone);
+  const coneEdges=new THREE.LineSegments(new THREE.EdgesGeometry(coneGeometry),new THREE.LineBasicMaterial({color:0xff755e,transparent:true,opacity:.75,depthWrite:false}));
+  coneEdges.position.y=.008; creature.add(coneEdges);
+  creature.userData={hp:3,goal:null,stepTimer:0,phase:Math.random()*6.28,sightCone,sightHalfAngle,sightRadius};
   scene.add(creature); monsters.push(creature);
 }
 monsterCountLabel.textContent=String(monsters.length);
@@ -499,11 +513,15 @@ function findChaseWaypoint(startX,startZ,targetX,targetZ){
   return {x:wx+.5,z:wz+.5};
 }
 function monsterCanSeePlayer(m){
-  // Sample the grid between monster and player. Any wall cell blocks sight.
+  // Detection requires range, a forward-facing field of view, and a clear corridor.
   const dx=player.x-m.position.x,dz=player.z-m.position.z;
   const distance=Math.hypot(dx,dz);
-  if(distance>9)return false;
-  const samples=Math.ceil(distance*18);
+  const d=m.userData;
+  if(distance>d.sightRadius*1.6)return false;
+  const forwardX=Math.sin(m.rotation.y),forwardZ=Math.cos(m.rotation.y);
+  const facingDot=(forwardX*dx+forwardZ*dz)/(distance||1);
+  if(facingDot<Math.cos(d.sightHalfAngle))return false;
+  const samples=Math.ceil(distance*24);
   for(let i=1;i<samples;i++){
     const t=i/samples;
     const x=Math.floor(m.position.x+dx*t);
@@ -517,12 +535,8 @@ function updateMonsters(dt){
     const d=m.userData; d.phase+=dt*8;
     const distance=Math.hypot(player.x-m.position.x,player.z-m.position.z);
     const seesPlayer=monsterCanSeePlayer(m);
-    // The red sight line appears only while the monster has a clear view.
-    const sightStart=new THREE.Vector3(m.position.x,m.position.y+1.48,m.position.z);
-    const sightEnd=new THREE.Vector3(player.x,1.65/WORLD_SCALE,player.z);
-    d.sightLine.visible=seesPlayer;
-    if(seesPlayer)d.sightLine.geometry.setFromPoints([sightStart,sightEnd]);
-
+    // The floor cone is attached to the monster, so it rotates and moves with it.
+    d.sightCone.material.opacity=seesPlayer?.29:.16;
     d.stepTimer-=dt;
     if(seesPlayer){
       // Chase only while the player is visible; route around walls through open cells.
